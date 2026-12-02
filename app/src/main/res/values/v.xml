@@ -1,0 +1,11 @@
+<resources>
+  <color name="butter">#fff6d8</color>
+  <string name="app_name">Squishy Word Search</string>
+  <style name="App" parent="@android:style/Theme.Material.Light.NoActionBar">
+    <item name="android:windowBackground">@color/butter</item>
+    <item name="android:statusBarColor">#fff6d8</item>
+    <item name="android:navigationBarColor">#fff6d8</item>
+    <item name="android:windowLightStatusBar">true</item>
+  </style>
+  <color name="icon_bg">#FF946E</color>
+</resources>
