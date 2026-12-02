@@ -1,0 +1,577 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, user-scalable=no">
+<title>Squishy Word Search</title>
+<style>
+:root{--bg:#fff6d8;--ink:#5a3b12;--butter:#ffe27a;--edge:#e5b93c;--card:#fffdf4}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+body{margin:0;min-height:100vh;background:var(--bg);color:var(--ink);font-family:ui-rounded,"Nunito","Trebuchet MS",system-ui,sans-serif;display:flex;justify-content:center}
+main{width:100%;max-width:440px;padding:12px;text-align:center}
+h1{font-size:1.4rem;margin:4px 0 8px}
+button{font:inherit;color:var(--ink);background:var(--card);border:0;border-radius:14px;padding:9px 13px;box-shadow:0 3px 0 var(--edge);cursor:pointer;font-weight:700}
+button:active{transform:translateY(2px);box-shadow:0 1px 0 var(--edge)}
+button[aria-pressed="true"]{background:var(--butter)}
+.row{display:flex;gap:8px;justify-content:center;flex-wrap:wrap;margin:8px 0}
+#clues{display:grid;grid-template-columns:repeat(4,1fr);gap:6px;margin:10px 0}
+.clue{padding:6px 2px;min-width:0}
+.clue .pic{font-size:2rem;display:block;line-height:1.2}
+.clue .w{font-size:.8rem;display:block;letter-spacing:1px;overflow:hidden}
+.clue.done{background:#c9efb0;box-shadow:0 3px 0 #8cc46c}
+#grid{display:grid;grid-template-columns:repeat(7,1fr);gap:5px;touch-action:none;user-select:none;-webkit-user-select:none;padding:8px;background:#f6dc8c;border-radius:22px}
+.cell{aspect-ratio:1;display:flex;align-items:center;justify-content:center;font-size:clamp(1.1rem,6.5vw,1.6rem);font-weight:800;text-transform:uppercase;border-radius:30%;background:linear-gradient(160deg,#fff3ae,#ffdc5e);box-shadow:inset 0 3px 3px #fffbe0,0 4px 0 var(--edge);transition:transform .7s cubic-bezier(.2,1.6,.4,1),border-radius .7s;cursor:pointer}
+.cell.sq{transform:translateY(3px) scale(1.12,.74);border-radius:46%;transition:transform .08s,border-radius .08s;background:#ffc93c;box-shadow:inset 0 2px 6px #d99a10,0 1px 0 var(--edge)}
+.cell.found{background:linear-gradient(160deg,#d9f7bd,#a9df85);box-shadow:inset 0 3px 3px #f0ffe4,0 4px 0 #8cc46c}
+.cell.melt{animation:melt 1s ease}
+.cell.hint{animation:wob .5s 4}
+@keyframes melt{35%{transform:translateY(7px) scale(1.2,.55);border-radius:50% 50% 40% 40%}70%{transform:translateY(-3px) scale(.92,1.08)}}
+@keyframes wob{50%{transform:scale(1.18,.8);background:#ffb347}}
+#msg{min-height:1.6em;font-weight:800;font-size:1.15rem;margin:10px 0 4px}
+#win{position:fixed;inset:0;background:#5a3b1299;display:none;align-items:center;justify-content:center;padding:16px;z-index:5}
+#win.on{display:flex}
+.box{background:var(--card);border-radius:24px;padding:18px;width:100%;max-width:330px}
+#toy{font-size:6rem;margin:6px auto;width:170px;height:150px;display:flex;align-items:center;justify-content:center;background:radial-gradient(circle at 35% 30%,#fff9d6,#ffd84d);border-radius:38%;cursor:pointer;touch-action:none;user-select:none;-webkit-user-select:none;transition:transform .9s cubic-bezier(.2,1.7,.4,1)}
+#toy.sq{transform:scale(1.35,.5);transition:transform .1s}
+#shelf{font-size:1.6rem;min-height:2rem;margin-top:8px;word-break:break-all}
+small{opacity:.75}
+@media (prefers-reduced-motion:reduce){.cell,.cell.melt,.cell.hint,#toy{animation:none;transition:none}}
+.cell.p2{background:linear-gradient(160deg,#d5ecff,#93c8f5);box-shadow:inset 0 3px 3px #eef8ff,0 4px 0 #5e9fd6}
+.clue.p2{background:#bfe0fb;box-shadow:0 3px 0 #5e9fd6}
+#clues.six{grid-template-columns:repeat(3,1fr)}
+#bar{font-weight:800;font-size:1.05rem;margin:6px 0;min-height:1.4em}
+#chal{display:none;background:var(--card);border-radius:16px;padding:8px;margin:8px 0}
+input{font:inherit;width:100%;max-width:230px;text-align:center;text-transform:uppercase;border:2px solid var(--edge);border-radius:12px;padding:7px}
+#code{font-weight:800;font-size:1.3rem;user-select:all;-webkit-user-select:all;margin:8px}
+h1{font-size:1.15rem;margin:0}
+.row{margin:5px 0;gap:6px}
+#modes button,#themes button,#chal button,#chal input{padding:6px 9px;font-size:.85rem}
+#themes{flex-wrap:nowrap;overflow-x:auto;justify-content:flex-start;padding-bottom:4px}
+#themes button{flex:none}
+#chal{padding:2px;margin:4px 0}
+#chal input{width:150px}
+#clues{margin:6px 0}
+.clue .pic{font-size:1.6rem}
+#bar{margin:2px 0}
+#net{font-size:.9rem;font-weight:700}
+#room{width:120px;padding:6px;font-size:.85rem}
+#net button{padding:6px 9px;font-size:.85rem}
+#grid{background:var(--board,#f6dc8c);transition:background .5s}
+.cell{background:linear-gradient(160deg,var(--c1,#fff3ae),var(--c2,#ffdc5e));box-shadow:inset 0 3px 3px #ffffffaa,0 4px 0 var(--ed,#e5b93c)}
+.cell.sq{background:var(--c2,#ffc93c);filter:brightness(.92)}
+.cell.found{background:linear-gradient(160deg,#d9f7bd,#a9df85);box-shadow:inset 0 3px 3px #f0ffe4,0 4px 0 #8cc46c}
+.cell.found.p2{background:linear-gradient(160deg,#d5ecff,#93c8f5);box-shadow:inset 0 3px 3px #eef8ff,0 4px 0 #5e9fd6}
+.cell.found.sq{filter:brightness(.9)}
+#gate,#priv,#more,#age{position:fixed;inset:0;background:#5a3b1299;display:none;align-items:center;justify-content:center;padding:16px;z-index:6}
+#gate.on,#priv.on,#more.on,#age.on{display:flex}
+#gate .box,#priv .box,#more .box,#age .box{background:#fff6d8;border-radius:22px;padding:18px;max-width:340px;max-height:85vh;overflow:auto;text-align:left;color:#5a3b12;font-size:.9rem;line-height:1.4}
+#age input,#gate input{width:150px;padding:8px;font-size:1rem;text-align:center}
+#nick{width:170px;padding:6px;font-size:.9rem;text-transform:none}
+#grid .cell{font-size:var(--fs,clamp(1.1rem,6.5vw,1.6rem))}.clue .tr{font-size:.62rem;display:block;line-height:1.1;overflow:hidden;color:#7a5a2a}
+
+/* jelibon harfler */
+.cell{position:relative;overflow:hidden;font-weight:900;color:#5a3b12;text-shadow:0 2px 0 #ffffff99,0 -1px 0 #00000014;
+ box-shadow:inset 0 3px 4px #ffffffb0,inset 0 -6px 9px #0000001c,0 4px 0 var(--ed,#e5b93c),0 6px 10px #0000001a;
+ animation:jiggle 2.6s ease-in-out infinite;animation-delay:var(--d,0s);transform-origin:50% 90%}
+.cell::before{content:"";position:absolute;left:16%;top:9%;width:46%;height:26%;border-radius:50%;background:linear-gradient(#ffffffe6,#ffffff00);pointer-events:none}
+.cell::after{content:"";position:absolute;right:16%;top:14%;width:11%;height:11%;border-radius:50%;background:#ffffffcc;pointer-events:none}
+.cell.sq{animation:none}
+.cell.boing{animation:boing .85s cubic-bezier(.3,.7,.4,1)}
+.cell.found{animation:jiggle 1.6s ease-in-out infinite;animation-delay:var(--d,0s)}
+.cell.found.boing{animation:boing .85s cubic-bezier(.3,.7,.4,1)}
+@keyframes jiggle{0%,100%{transform:scale(1,1)}25%{transform:scale(1.045,.955)}50%{transform:scale(.97,1.03)}75%{transform:scale(1.02,.98)}}
+@keyframes boing{0%{transform:translateY(3px) scale(1.14,.74);border-radius:46%}30%{transform:translateY(-4px) scale(.88,1.14)}50%{transform:scale(1.08,.93)}68%{transform:scale(.96,1.05)}84%{transform:scale(1.02,.98)}100%{transform:scale(1,1)}}
+@media (prefers-reduced-motion:reduce){.cell,.cell.found,.cell.boing{animation:none}}
+</style>
+</head>
+<body>
+<main>
+<h1>🧈 Squishy Word Search</h1>
+<div class="row" id="modes">
+<button data-m="solo" aria-pressed="true">🧈 Solo</button>
+<button data-m="duel" aria-pressed="false">👥 2 Players</button>
+<button data-m="chal" aria-pressed="false">🏁 Challenge</button>
+<button data-m="online" aria-pressed="false">🌍 Online</button>
+</div>
+<div class="row" id="themes"></div>
+<div id="chal">
+<div class="row"><button id="daily">📅 Daily puzzle</button><button id="fresh">🎲 New challenge</button></div>
+<div class="row"><input id="inp" placeholder="FRIEND'S CODE" aria-label="Friend's code"><button id="join">Play</button></div>
+</div>
+<div id="net" hidden>
+<div class="row"><input id="nick" maxlength="12" placeholder="NICKNAME" aria-label="Nickname" autocomplete="off"></div>
+<div class="row"><button id="host">🏠 Create room</button><input id="room" inputmode="numeric" maxlength="6" placeholder="ROOM CODE" aria-label="Room code"><button id="enter">Join</button></div>
+<div id="netmsg" aria-live="polite"></div>
+<div class="row"><button id="invite" hidden>📤 Send invite</button><button id="netoff">⛔ Turn off online play</button></div>
+</div>
+<div id="bar" aria-live="polite"></div>
+<div id="info"></div>
+<div id="clues"></div>
+<div id="grid" lang="en" aria-label="Letter grid"></div>
+<div id="msg" aria-live="polite"></div>
+<div class="row">
+<button id="hint">💡 Hint</button>
+<button id="sound" aria-pressed="true">🔊 Sound</button>
+<button id="again">🔄 Shuffle</button>
+</div>
+<div class="row"><button id="privbtn">🔒 Privacy</button></div>
+<small>Look at the picture, find the English word and swipe across the letters. Words go across, down or diagonally. Tap a clue to hear the word.</small>
+<div id="shelf" aria-label="Collection"></div>
+</main>
+<div id="gate" role="dialog" aria-modal="true"><div class="box">
+<div id="g1"><h3>👨‍👩‍👧 Ask a grown-up</h3><p>Online play connects to a player on another phone, and they can see your nickname. A grown-up needs to enter their year of birth to continue. The year is not saved.</p>
+<div class="row"><input id="year" inputmode="numeric" maxlength="4" placeholder="Year of birth" aria-label="Year of birth"><button id="yearok">OK</button></div><p id="gmsg" aria-live="polite"></p></div>
+<div id="g2"><h3>🛡️ Play safe</h3><ul><li>Don't use your real name. Pick a nickname.</li><li>Never share your school, address or phone number.</li><li>Only send invites to people you know in real life.</li><li>Don't open invites from people you don't know.</li><li>If anything upsets you, tell a grown-up.</li></ul>
+<div class="row"><button id="safeok">Got it</button></div></div>
+<div class="row"><button id="gcancel">Cancel</button></div>
+</div></div>
+<div id="priv" role="dialog" aria-modal="true"><div class="box"><h3>🔒 Privacy</h3>
+<p>No accounts, analytics or in-app purchases. The developer has no server, and no data is sent to the developer.</p>
+<p>Ads (Google AdMob) appear between rounds and when you choose to watch one for hints or a bonus. Players under 13 only get child-safe, non-personalised ads. Ads for adults may be personalised, with consent where the law requires it. The ad service may process data such as device and IP information.</p><p>Your year of birth stays on this phone and only decides which ads and safety settings you get.</p>
+<p>Small settings such as your nickname and the grown-up approval are stored only on this phone.</p>
+<p>In online play, your nickname and moves are sent to the other player's phone. A free PeerJS matchmaking server is used to connect; that server and the other player can see your IP address.</p>
+<p>Words are read aloud by the phone's own speech engine.</p>
+<p>Contact: ramazanteachers@gmail.com</p>
+<div class="row"><button id="adprivacy" hidden>⚙️ Ad privacy settings</button><button id="privok">Close</button></div></div></div>
+<div id="more" role="dialog" aria-modal="true"><div class="box"><h3>💡 Out of hints!</h3><p>Watch a short ad to get 3 more hints.</p><div class="row"><button id="watch">📺 Watch ad</button><button id="nothanks">No thanks</button></div></div></div>
+<div id="age" role="dialog" aria-modal="true"><div class="box"><h3>👋 Welcome!</h3><p>What year were you born?</p>
+<div class="row"><input id="ageyear" inputmode="numeric" maxlength="4" placeholder="YYYY" aria-label="Year of birth"><button id="ageok">OK</button></div><p id="agemsg" aria-live="polite"></p></div></div>
+<div id="win"><div class="box">
+<h2 id="wt"></h2>
+<p id="wp"></p>
+<div id="toy"></div>
+<div id="code"></div>
+<div class="row"><button id="bonus" hidden>📺 Bonus squishy</button><button id="share">📤 Share code</button><button id="next">Next ▶</button></div>
+</div></div>
+<script src="peerjs.min.js"></script>
+<script>
+let N=7;
+const OLD={
+"🐶 Animals":{cat:"🐱",dog:"🐶",duck:"🦆",fish:"🐟",frog:"🐸",bird:"🐦",bee:"🐝",cow:"🐮",goat:"🐐",horse:"🐴",sheep:"🐑",snake:"🐍",tiger:"🐯",zebra:"🦓",monkey:"🐵",mouse:"🐭"},
+"🍎 Food":{apple:"🍎",banana:"🍌",bread:"🍞",cake:"🍰",egg:"🥚",grape:"🍇",juice:"🧃",lemon:"🍋",mango:"🥭",milk:"🥛",orange:"🍊",pear:"🍐",rice:"🍚",carrot:"🥕",burger:"🍔",coconut:"🥥"},
+"✏️ School":{bag:"🎒",book:"📕",pencil:"✏️",pen:"🖊️",ruler:"📏",chair:"🪑",crayon:"🖍️",computer:"💻"},
+"🚗 Toys & Transport":{ball:"⚽",kite:"🪁",robot:"🤖",bike:"🚲",car:"🚗",bus:"🚌",boat:"⛵",plane:"✈️",train:"🚆",truck:"🚚"},
+"👕 Clothes & Body":{hat:"👒",shirt:"👔",shoe:"👞",sock:"🧦",dress:"👗",jacket:"🧥",ear:"👂",eye:"👁️",hand:"✋",foot:"🦶",nose:"👃",mouth:"👄"}
+};
+const LVN={"🐣 Level 1":7,"🐥 Level 2":7,"🐤 Level 3":8,"📗 Level 4":8,"📘 Level 5":9,"🏆 Level 6":10};
+const THEMES={
+"🐣 Level 1":Object.assign({},...Object.values(OLD)),
+"🐥 Level 2":{chicken:"🐔",rabbit:"🐰",spider:"🕷️",dolphin:"🐬",whale:"🐋",shark:"🦈",parrot:"🦜",lion:"🦁",bear:"🐻",giraffe:"🦒",camel:"🐪",pizza:"🍕",salad:"🥗",cheese:"🧀",butter:"🧈",tomato:"🍅",potato:"🥔",onion:"🧅",peach:"🍑",cherry:"🍒",cinema:"🎬",school:"🏫",farm:"🚜",garden:"🌷",kitchen:"🍳",window:"🪟",clock:"⏰",mirror:"🪞",guitar:"🎸",piano:"🎹",drum:"🥁",camera:"📷",phone:"📱",scarf:"🧣",gloves:"🧤",jeans:"👖",boots:"🥾",rocket:"🚀",ship:"🚢",island:"🏝️",river:"🏞️",beach:"🏖️",rain:"🌧️",snow:"❄️",cloud:"☁️",storm:"⛈️"},
+"🐤 Level 3":{dentist:"🦷",nurse:"🩺",farmer:"🧑‍🌾",pilot:"🧑‍✈️",chef:"👨‍🍳",police:"👮",driver:"🚕",hospital:"🏥",library:"📚",station:"🚉",airport:"🛫",museum:"🏛️",bridge:"🌉",castle:"🏰",forest:"🌲",desert:"🏜️",planet:"🪐",thunder:"⚡",holiday:"🧳",ticket:"🎫",passport:"🛂",suitcase:"🧳",sandwich:"🥪",biscuit:"🍪",cabbage:"🥬",mushroom:"🍄",pumpkin:"🎃",kangaroo:"🦘",penguin:"🐧",octopus:"🐙",tortoise:"🐢",feather:"🪶",trumpet:"🎺",violin:"🎻",envelope:"✉️",wallet:"👛",necklace:"📿"},
+"📗 Level 4":{borrow:"",arrive:"",invite:"",decide:"",prefer:"",enjoy:"",collect:"",repair:"",invent:"",explain:"",describe:"",improve:"",contact:"",address:"",journey:"",exercise:"",healthy:"",useful:"",careful:"",popular:"",cheap:"",special:"",empty:"",between:"",during:"",however:"",although:"",probably:"",together:"",someone:"",nothing:"",usually:"",suddenly:"",quickly:"",slowly:"",spend:"",receive:"",remember:"",forget:"",believe:""},
+"📘 Level 5":{attitude:"",achieve:"",advertise:"",ability:"",actually:"",advantage:"",ancient:"",anxious:"",argument:"",available:"",behaviour:"",compete:"",confident:"",consider:"",deliver:"",disappear:"",discover:"",encourage:"",exhausted:"",fortunate:"",generous:"",guarantee:"",honest:"",imagine:"",influence:"",knowledge:"",opinion:"",organise:"",patient:"",polite:"",pressure:"",promise:"",recommend:"",research:"",reliable:"",rescue:"",schedule:"",suggest:"",support:"",tradition:"",unusual:"",volunteer:""},
+"🏆 Level 6":{reluctant:"",ambitious:"",apparently:"",assume:"",benefit:"",challenge:"",collapse:"",conclude:"",criticise:"",curious:"",determine:"",efficient:"",emphasis:"",enormous:"",essential:"",evidence:"",genuine:"",hesitate:"",inevitable:"",maintain:"",negotiate:"",obvious:"",occasion:"",overcome:"",perceive:"",permanent:"",predict:"",reputation:"",sufficient:"",temporary:"",tendency:"",thoroughly:"",unaware:"",vulnerable:"",widespread:"",whereas:"",reveal:"",reinforce:"",sceptical:"",stimulate:"",undertake:"",strategy:""}
+};
+const TOYS=["🧈","🥟","🍡","🧀","🍑","🍓","🥑","🍩","🐙","⭐"];
+const $=id=>document.getElementById(id);
+let theme=Object.keys(THEMES)[0],level=1,words=[],cells=[],sel=[],start=null,sound=true,owned=[],queue={};
+try{owned=JSON.parse(localStorage.getItem("sq-toys"))||[]}catch(e){}
+let rnd=Math.random;
+let mode="solo",gen=0,turn=0,score=[0,0],left=20,t0=0,hints=0,seed=0,target=0,tick=null,over=false;
+const seeded=a=>()=>{a=a+0x6D2B79F5|0;let t=Math.imul(a^a>>>15,1|a);t=t+Math.imul(t^t>>>7,61|t)^t;return((t^t>>>14)>>>0)/4294967296};
+const shuffle=a=>{for(let i=a.length-1;i>0;i--){const j=rnd()*(i+1)|0;[a[i],a[j]]=[a[j],a[i]]}return a};
+
+let ac;
+function squish(freq){
+ if(!sound)return;
+ try{ac=ac||new (window.AudioContext||window.webkitAudioContext)();ac.resume();
+ const o=ac.createOscillator(),g=ac.createGain(),t=ac.currentTime;
+ o.frequency.setValueAtTime(freq,t);o.frequency.exponentialRampToValueAtTime(freq/3,t+.14);
+ g.gain.setValueAtTime(.18,t);g.gain.exponentialRampToValueAtTime(.001,t+.16);
+ o.connect(g).connect(ac.destination);o.start(t);o.stop(t+.17)}catch(e){}
+ try{navigator.vibrate&&navigator.vibrate(12)}catch(e){}
+}
+function say(w){
+ if(sound&&window.AndroidTTS){AndroidTTS.say(w);return}
+ if(!sound)return;
+ try{speechSynthesis.cancel();const u=new SpeechSynthesisUtterance(w);u.lang="en-GB";u.rate=.8;speechSynthesis.speak(u)}catch(e){}
+}
+
+function pick(){
+ const all=Object.keys(THEMES[theme]).filter(w=>w.length<=N);
+ let q=queue[theme]||[];
+ if(q.length<4)q=q.concat(shuffle(all.filter(w=>!q.includes(w))));
+ queue[theme]=q.slice(4);return q.slice(0,4);
+}
+function build(list){
+ for(let tries=0;tries<200;tries++){
+  const g=Array(N*N).fill(""),places={};
+  const ok=[...list].sort((a,b)=>b.length-a.length).every((w,n)=>{
+   for(let k=0;k<120;k++){
+    /* right, down, two diagonals; the first word is always diagonal */
+    const [dr,dc]=[[1,1],[-1,1],[0,1],[1,0]][rnd()*(n===0?2:4)|0],L=w.length-1;
+    const r=(dr<0?L:0)+(rnd()*(N-Math.abs(dr)*L)|0),c=rnd()*(N-dc*L)|0;
+    const ids=[...w].map((_,i)=>(r+dr*i)*N+c+dc*i);
+    if(ids.every((id,i)=>!g[id]||g[id]===w[i])){ids.forEach((id,i)=>g[id]=w[i]);places[w]=ids;return true}
+   }
+   return false;
+  });
+  if(ok){const abc="abcdefghiklmnoprstuvwy";return{g:g.map(x=>x||abc[rnd()*abc.length|0]),places}}
+ }
+}
+function newLevel(keep){
+ gen++;clearInterval(tick);over=false;
+ let list;
+ if(mode==="chal"){
+  rnd=seeded(seed*10+Object.keys(THEMES).indexOf(theme));
+  list=shuffle(Object.keys(THEMES[theme]).filter(w=>w.length<=N)).slice(0,4);
+ }else{
+  rnd=Math.random;
+  list=keep?words.map(w=>w.w):mode==="duel"?shuffle(Object.keys(THEMES[theme]).filter(w=>w.length<=(N>7?N:6))).slice(0,6):pick();
+ }
+ let bd=build(list);
+ for(let k=0;!bd&&k<60&&!keep;k++){list=mode==="chal"?shuffle(Object.keys(THEMES[theme]).filter(w=>w.length<=N)).slice(0,4):mode==="duel"?shuffle(Object.keys(THEMES[theme]).filter(w=>w.length<=(N>7?N:6))).slice(0,6):pick();bd=build(list)}
+ const {g,places}=bd;
+ rnd=Math.random;
+ words=list.map(w=>({w,ids:places[w],done:false,by:0}));
+ $("grid").innerHTML="";
+ cells=g.map((ch,i)=>{const d=document.createElement("div");d.className="cell";d.textContent=ch;d.dataset.i=i;$("grid").appendChild(d);return d});
+ sel=[];start=null;$("msg").textContent="";$("win").classList.remove("on");
+ turn=0;score=[0,0];left=20;hints=0;t0=Date.now();
+ $("again").hidden=mode==="chal";$("hint").hidden=mode==="duel";
+ $("clues").classList.toggle("six",mode==="duel");
+ if(mode!=="solo")tick=setInterval(clock,250);
+ render();status();
+}
+let last=0;
+function clock(){
+ if(over||document.hidden)return;
+ if(mode==="duel"&&Date.now()-last>=1000){last=Date.now();if(--left<=0){$("msg").textContent="⏰ Time's up!";start=null;show([]);pass()}}
+ status();
+}
+const secs=()=>Math.floor((Date.now()-t0)/1000)+hints*5;
+const names=["🟢 Player 1","🔵 Player 2"];
+function pass(){turn=1-turn;left=20;last=Date.now();status()}
+function status(){
+ if(mode==="online"){$("bar").textContent=words.length?(link.host?"🟢 ":"🔵 ")+myName()+" "+score[link.host?0:1]+" - "+score[link.host?1:0]+" "+rivalName()+(link.host?" 🔵":" 🟢"):"";return}
+ $("bar").textContent=mode==="duel"?"Turn: "+names[turn]+" · ⏱ "+left+" · "+score[0]+" - "+score[1]
+  :mode==="chal"?"⏱ "+secs()+" sn"+(target?" · Hedef: "+target+" sn":""):"";
+}
+const COLORS=[["#fff3ae","#ffdc5e","#e5b93c","#f6dc8c"],["#ffd6e4","#ff9dbd","#e06a90","#f7b9cd"],["#ecdcff","#c7a4f5","#9a72d6","#d9c2f7"],["#ffe0c2","#ffae6b","#e0813a","#ffcb9c"],["#ffd1cc","#ff8f85","#d9605a","#f9b4ad"],["#fbd5fb","#eb94e8","#c263bf","#f2bcf0"],["#fff0d9","#e8c79a","#bd9660","#ecd9bb"]];
+function paint(){
+ cells.forEach((c,i)=>c.style.setProperty("--d",-((i%N)+(i/N|0))*.16+"s"));
+ const p=COLORS[words.filter(w=>w.done).length%COLORS.length],st=$("grid").style;
+ ["--c1","--c2","--ed","--board"].forEach((k,i)=>st.setProperty(k,p[i]));
+}
+const clue=w=>String(THEMES[theme][w]).split("|");
+function render(){
+ paint();
+ const done=words.filter(w=>w.done).length;
+ $("info").textContent=(mode==="solo"?theme.slice(theme.indexOf(" ")+1)+" · Stage "+level:mode==="duel"?"Duel":mode==="online"?"Online race":"Challenge "+code(0))+" · "+done+"/"+words.length;
+ $("clues").innerHTML="";
+ words.forEach(o=>{
+  const b=document.createElement("button");b.className="clue"+(o.done?" done":"")+(o.by===1?" p2":"");
+  const pic=clue(o.w)[0];b.innerHTML='<span class="pic">'+(pic||"🔤")+'</span><span class="w">'+(o.done||!pic?o.w.toUpperCase():"_".repeat(o.w.length))+'</span>';
+  b.setAttribute("aria-label","Hear the word");b.onclick=()=>say(o.w);$("clues").appendChild(b);
+ });
+ $("shelf").textContent=owned.join(" ");
+}
+const KEYS="SMFKPE";
+function code(t){return KEYS[Object.keys(THEMES).indexOf(theme)]+"-"+seed+(t?"-"+t:"")}
+
+function line(a,b){
+ const r=a/N|0,c=a%N,dr=(b/N|0)-r,dc=b%N-c,ar=Math.abs(dr),ac=Math.abs(dc);
+ const sr=ac>2*ar?0:Math.sign(dr),sc=ar>2*ac?0:Math.sign(dc),out=[];
+ for(let i=0,n=Math.max(ar,ac);i<=n;i++){
+  const y=r+sr*i,x=c+sc*i;
+  if(y<0||y>=N||x<0||x>=N)break;
+  out.push(y*N+x);if(!sr&&!sc)break;
+ }
+ return out;
+}
+function show(ids){
+ cells.forEach((c,i)=>{const on=ids.includes(i),was=c.classList.contains("sq");if(was&&!on){c.classList.remove("boing");void c.offsetWidth;c.classList.add("boing")}if(on&&!c.classList.contains("sq"))squish(260+ids.length*40);c.classList.toggle("sq",on)});
+ sel=ids;
+}
+const at=e=>{const el=document.elementFromPoint(e.clientX,e.clientY);return el&&el.classList.contains("cell")?+el.dataset.i:null};
+$("grid").addEventListener("pointerdown",e=>{const i=at(e);if(i===null)return;e.preventDefault();start=i;show([i])});
+window.addEventListener("pointermove",e=>{if(start===null||over)return;const i=at(e);if(i!==null)show(line(start,i))});
+window.addEventListener("pointerup",()=>{if(start===null)return;start=null;check()});
+window.addEventListener("pointercancel",()=>{start=null;show([])});
+
+/* Reklam: yaklaşık 8 kelimede bir, yalnızca iki bölüm arasında ("Sonraki" düğmesine basınca).
+   Bulmaca sırasında, açılışta, çıkışta ve online yarışta reklam yok; iki reklam arası en az 2 dakika. */
+/* children: ~8 words and 2 min apart; teens/adults: every round, 90 s apart */
+const adEvery=()=>audience==="child"||!audience?8:4,adGap=()=>audience==="child"||!audience?120000:90000;
+let adWords=0,adLast=Date.now(),adOpen=false;
+function adBreak(){
+ if(adOpen)return true;
+ if(adWords<adEvery()||Date.now()-adLast<adGap()||!window.AndroidTTS||!AndroidTTS.showAd)return false;
+ let shown=false;try{shown=AndroidTTS.showAd()}catch(e){}
+ if(!shown)return false;
+ adWords=0;adLast=Date.now();adOpen=true;$("win").classList.remove("on");return true;
+}
+function adClosed(){if(!adOpen)return;adOpen=false;adLast=Date.now();$("next").click()}
+function check(){
+ const s=sel.map(i=>cells[i].textContent).join(""),r=[...s].reverse().join("");
+ const hit=words.find(o=>!o.done&&(o.w===s||o.w===r));
+ const ids=sel;show([]);
+ if(mode==="online"){if(hit){link.host?claim(hit.w,0):send({t:"claim",w:hit.w})}else if(ids.length>1)$("msg").textContent="Tekrar dene 🙂";return}
+ if(!hit){if(ids.length>1){$("msg").textContent="Tekrar dene 🙂";if(mode==="duel")pass()}return}
+ hit.done=true;adWords++;
+ if(mode==="duel"){hit.by=turn;score[turn]++;left=20;last=Date.now()}
+ const who=turn,g=gen;
+ ids.forEach((i,k)=>setTimeout(()=>{if(g!==gen)return;const c=cells[i];c.classList.remove("hint","p2");c.classList.add("found","melt");if(mode==="duel"&&who===1)c.classList.add("p2");squish(500-k*40)},k*70));
+ $("msg").textContent=clue(hit.w).join(" ").trim()+" "+hit.w.toUpperCase()+"!";
+ say(hit.w);render();status();
+ if(words.every(o=>o.done)){over=true;const time=secs();setTimeout(()=>{if(g===gen)win(time)},1400)}
+}
+let shareText="";
+function win(time){
+ const solo=mode==="solo",chal=mode==="chal";
+ let toy=TOYS[(level-1)%TOYS.length],title="Great job! 🎉",text="You won a new squishy. Give it a squeeze!";
+ if(solo){if(!owned.includes(toy))owned.push(toy);try{localStorage.setItem("sq-toys",JSON.stringify(owned))}catch(e){}}
+ if(mode==="duel"){
+  title=score[0]===score[1]?"It's a draw! 🤝":names[score[0]>score[1]?0:1]+" wins! 🏆";
+  text="Score: "+score[0]+" - "+score[1];toy="🧈";
+ }
+ if(chal){
+  title=!target?"Your time: "+time+" s ⏱":time<target?"You win! 🏆":time===target?"It's a draw! 🤝":"So close! 💪";
+  text=(target?"Your time "+time+" s, target "+target+" s. ":"")+"Send the code to a friend:";toy="🏁";
+  shareText="Squishy Word Search challenge! I finished in "+time+" seconds. Code: "+code(time);
+ }
+ $("wt").textContent=title;$("wp").textContent=text;$("toy").textContent=toy;
+ $("code").textContent=chal?code(time):"";$("share").hidden=!chal;$("share").textContent="📤 Share code";
+ $("bonus").hidden=!(solo&&hasAds()&&TOYS.some(t=>!owned.includes(t)));
+ $("next").textContent=solo?"Next stage ▶":mode==="duel"?"Rematch ▶":"New challenge ▶";
+ $("win").classList.add("on");render();
+}
+$("toy").addEventListener("pointerdown",()=>{$("toy").classList.add("sq");squish(220)});
+["pointerup","pointerleave","pointercancel"].forEach(n=>$("toy").addEventListener(n,()=>$("toy").classList.remove("sq")));
+const randomSeed=()=>1000+(Math.random()*9000|0);
+$("next").onclick=()=>{if(mode!=="online"&&adBreak())return;if(mode==="online"){$("win").classList.remove("on");if(link.host&&link.conn&&link.conn.open)startRound();return}let up="";if(mode==="solo"){level++;const ks=Object.keys(THEMES),i=ks.indexOf(theme);if(level>3&&i<ks.length-1){pickTheme(ks[i+1]);level=1;up="🎉 New level: "+theme.slice(theme.indexOf(" ")+1)+"!"}}if(mode==="chal"){seed=randomSeed();target=0}newLevel();if(up)$("msg").textContent=up};
+$("share").onclick=()=>{
+ if(window.AndroidTTS&&AndroidTTS.share){AndroidTTS.share(shareText);return}
+ const fail=()=>$("share").textContent="Copy the code by hand";
+ try{navigator.clipboard.writeText(shareText).then(()=>$("share").textContent="✅ Copied",fail)}catch(e){fail()}
+};
+$("fresh").onclick=()=>{seed=randomSeed();target=0;newLevel()};
+$("daily").onclick=()=>{const d=new Date();seed=d.getFullYear()*10000+(d.getMonth()+1)*100+d.getDate();target=0;newLevel()};
+function pickTheme(t){theme=t;N=LVN[t]||7;$("grid").style.gridTemplateColumns="repeat("+N+",1fr)";$("grid").style.setProperty("--fs",["","","","","","","","clamp(1.1rem,6.5vw,1.6rem)","clamp(1rem,5.4vw,1.4rem)","clamp(.9rem,4.7vw,1.2rem)","clamp(.8rem,4.1vw,1.05rem)"][N]);[...$("themes").children].forEach((x,i)=>x.setAttribute("aria-pressed",Object.keys(THEMES)[i]===t));$("themes").children[Object.keys(THEMES).indexOf(t)].scrollIntoView({block:"nearest",inline:"nearest"})}
+$("join").onclick=()=>{
+ const m=$("inp").value.trim().toUpperCase().match(/^([SMFKPE])-(\d{4,8})(?:-(\d{1,4}))?$/);
+ if(!m){$("msg").textContent="Invalid code. Example: S-4821-37";return}
+ pickTheme(Object.keys(THEMES)[KEYS.indexOf(m[1])]);seed=+m[2];target=+(m[3]||0);$("inp").blur();newLevel();
+};
+[...$("modes").children].forEach(b=>b.onclick=()=>{
+ leave();mode=b.dataset.m;level=1;$("net").hidden=mode!=="online";[...$("modes").children].forEach(x=>x.setAttribute("aria-pressed",x===b));
+ $("chal").style.display=mode==="chal"?"block":"none";
+ if(mode==="chal"){seed=randomSeed();target=0}
+ if(mode==="online"){lobby();if(!safe)gate();return}
+ $("grid").hidden=false;$("clues").hidden=false;
+ newLevel();
+});
+$("grid").addEventListener("animationend",e=>{if(e.animationName==="boing")e.target.classList.remove("boing")});
+$("again").onclick=()=>newLevel(true);
+$("hint").onclick=()=>{
+ const o=words.find(o=>!o.done);if(!o)return;
+ if(hasAds()&&hintsLeft<=0){$("more").classList.add("on");return}
+ if(hasAds()){hintsLeft--;saveHints()}
+ giveHint(o);
+};
+/* Ipucu: 3 ucretsiz, sonra istege bagli odullu reklam ile +3 */
+const FREE_HINTS=3;
+let hintsLeft=FREE_HINTS,rewardPause=0,rewardFor="hints";
+try{const v=localStorage.getItem("sq-hints");if(v!==null)hintsLeft=Math.max(0,Math.min(FREE_HINTS,+v||0))}catch(e){}
+const hasAds=()=>!!(window.AndroidTTS&&AndroidTTS.showRewarded);
+function hintLabel(){$("hint").textContent=!hasAds()?"💡 Hint":hintsLeft>0?"💡 Hint ×"+hintsLeft:"📺 Hint"}
+function saveHints(){try{localStorage.setItem("sq-hints",hintsLeft)}catch(e){}hintLabel()}
+function giveHint(o){
+ o=o||words.find(o=>!o.done);if(!o)return;
+ hints++;const c=cells[o.ids[0]];c.classList.remove("hint");void c.offsetWidth;c.classList.add("hint");
+ $("msg").textContent="💡 "+(clue(o.w)[0]||o.w.toUpperCase())+" starts here"+(mode==="chal"?" (+5 s)":"");say(o.w);
+}
+$("nothanks").onclick=()=>$("more").classList.remove("on");
+$("watch").onclick=()=>{
+ $("more").classList.remove("on");let shown=false;
+ rewardFor="hints";try{shown=AndroidTTS.showRewarded()}catch(e){}
+ if(shown){rewardPause=Date.now();return}
+ giveHint();$("msg").textContent="No ad right now, here's a free hint! "+$("msg").textContent;
+};
+function rewardEarned(){
+ if(rewardFor==="toy"){
+  const left=TOYS.filter(t=>!owned.includes(t));if(!left.length)return;
+  const t=left[Math.random()*left.length|0];owned.push(t);try{localStorage.setItem("sq-toys",JSON.stringify(owned))}catch(e){}
+  $("toy").textContent=t;$("wp").textContent="Bonus squishy! Give it a squeeze!";$("shelf").textContent=owned.join(" ");return;
+ }
+ hintsLeft=FREE_HINTS;saveHints();
+}
+$("bonus").onclick=()=>{
+ let shown=false;rewardFor="toy";try{shown=AndroidTTS.showRewarded()}catch(e){}
+ $("bonus").hidden=true;if(!shown)$("wp").textContent="No ad right now. Try again next time!";
+};
+function rewardClosed(){
+ if(rewardPause){t0+=Date.now()-rewardPause;rewardPause=0}
+ if(typeof adLast!=="undefined")adLast=Date.now();
+ if(rewardFor==="hints")$("msg").textContent=hintsLeft>0?"🎉 You got "+hintsLeft+" more hints!":"";
+}
+hintLabel();
+$("sound").onclick=()=>{sound=!sound;$("sound").setAttribute("aria-pressed",sound);$("sound").textContent=sound?"🔊 Sound":"🔇 Muted"};
+Object.keys(THEMES).forEach(t=>{
+ const b=document.createElement("button");b.textContent=t;b.setAttribute("aria-pressed",t===theme);
+ b.onclick=()=>{
+  if(mode==="online"){if(link.conn&&!link.host)return;pickTheme(t);if(link.conn&&link.conn.open)startRound();return}
+  pickTheme(t);level=1;target=0;newLevel()};
+ $("themes").appendChild(b);
+});
+/* --- online --- */
+const PEER_OPTS=window.PEER_OPTS||{};
+let link={peer:null,conn:null,host:false,code:"",beat:null,seen:0};
+const net=t=>$("netmsg").textContent=t;
+const clean=v=>String(v||"").replace(/[<>\u0000-\u001f]/g,"").trim().slice(0,12);
+let rival="";
+try{$("nick").value=clean(localStorage.getItem("sq-nick"))}catch(e){}
+const myName=()=>clean($("nick").value)||(link.host?"Player 1":"Player 2");
+const rivalName=()=>rival||"Rival";
+const hello=()=>{if(link.conn&&link.conn.open){send({t:"name",name:myName()});net("✅ Connected: "+myName()+" – "+rivalName())}};
+$("nick").addEventListener("change",()=>{try{localStorage.setItem("sq-nick",clean($("nick").value))}catch(e){}hello();status()});
+function send(m){try{link.conn&&link.conn.open&&link.conn.send(m)}catch(e){}}
+function leave(){
+ clearInterval(link.beat);const p=link.peer;
+ link={peer:null,conn:null,host:false,code:"",beat:null,seen:0};
+ if(p)try{p.destroy()}catch(e){}
+ $("invite").hidden=true;net("");
+}
+function lobby(){
+ gen++;clearInterval(tick);over=true;words=[];cells=[];
+ $("grid").hidden=true;$("clues").hidden=true;$("grid").innerHTML="";$("clues").innerHTML="";
+ $("info").textContent="";$("bar").textContent="";$("msg").textContent="";$("win").classList.remove("on");
+ $("again").hidden=true;$("hint").hidden=true;
+ net("One player creates a room, the other types the code and joins. Internet needed.");
+}
+function lost(text){leave();lobby();net(text)}
+function newPeer(id){
+ if(typeof Peer==="undefined"||!window.RTCPeerConnection){net("Bu cihazda online oyun desteklenmiyor.");return null}
+ const p=id?new Peer(id,PEER_OPTS):new Peer(PEER_OPTS);
+ p.on("disconnected",()=>setTimeout(()=>{if(link.peer===p&&!p.destroyed)try{p.reconnect()}catch(e){}},1500));
+ p.on("error",e=>{
+  if(link.peer!==p)return;
+  if(e.type==="peer-unavailable")lost("Room not found. Check the code.");
+  else if(e.type==="unavailable-id")lost("Code in use. Create the room again.");
+  else if(!link.conn||!link.conn.open)net("Connection problem ("+e.type+"). Check the internet and try again.");
+ });
+ return p;
+}
+function wire(c){
+ link.conn=c;rival="";
+ const mine=()=>link.conn===c;
+ c.on("open",()=>{
+  if(!mine())return;
+  link.seen=Date.now();$("invite").hidden=true;hello();
+  link.beat=setInterval(()=>{send({t:"ping"});if(Date.now()-link.seen>30000)lost("Your rival lost connection.")},3000);
+  if(link.host)startRound();
+ });
+ c.on("data",m=>{if(mine()&&m&&typeof m==="object"){link.seen=Date.now();receive(m)}});
+ c.on("close",()=>{if(mine())lost("Your rival left the game.")});
+}
+$("host").onclick=()=>{
+ if(!safe){gate();return}
+ leave();lobby();link.host=true;link.code=String(100000+(Math.random()*900000|0));
+ net("Creating room…");
+ const p=link.peer=newPeer("sqws12-"+link.code);if(!p)return;
+ p.on("open",()=>{if(link.peer===p&&!link.conn){net("Room code: "+link.code+" · Waiting for a rival…");$("invite").hidden=false}});
+ p.on("connection",c=>{if(link.peer!==p)return;if(link.conn){c.on("open",()=>c.close());return}wire(c)});
+};
+$("enter").onclick=()=>{
+ if(!safe){gate();return}
+ const code=$("room").value.trim();
+ if(!/^\d{6}$/.test(code)){net("Type the 6-digit room code.");return}
+ leave();lobby();$("room").blur();net("Connecting…");link.code=code;
+ const p=link.peer=newPeer();if(!p)return;
+ p.on("open",()=>{if(link.peer===p&&!link.conn)wire(p.connect("sqws12-"+code,{reliable:true,serialization:"json"}))});
+ setTimeout(()=>{if(link.peer===p&&(!link.conn||!link.conn.open))lost("Couldn't connect. Check the code and the internet, or try another network (Wi-Fi / mobile data).")},20000);
+};
+/* neutral age screen (mixed audience). The year stays on this phone. */
+let audience="";
+const ageOf=y=>{const a=new Date().getFullYear()-y;return a<13?"child":a<18?"teen":"adult"};
+function setAudience(a){audience=a;try{window.AndroidTTS&&AndroidTTS.setAudience&&AndroidTTS.setAudience(a)}catch(e){}}
+(()=>{let y=0;try{y=+localStorage.getItem("sq-by")||0}catch(e){}if(y)setAudience(ageOf(y));else $("age").classList.add("on")})();
+$("ageok").onclick=()=>{
+ const y=+$("ageyear").value,now=new Date().getFullYear();
+ if(!(y>=1900&&y<=now)){$("agemsg").textContent="Type a 4-digit year.";return}
+ try{localStorage.setItem("sq-by",y)}catch(e){}
+ $("ageyear").blur();$("age").classList.remove("on");setAudience(ageOf(y));
+};
+/* yetişkin onayı + güvenlik hatırlatması */
+let safe=false,denied=false,pending="";
+const approved=()=>{if(audience==="adult")return true;try{return localStorage.getItem("sq-ok")==="1"}catch(e){return false}};
+function gate(){
+ $("gate").classList.add("on");const a=approved();
+ $("g1").hidden=a;$("g2").hidden=!a;
+ $("gmsg").textContent=denied?"Ask a grown-up to help you with online play.":"";$("yearok").disabled=denied;$("year").disabled=denied;$("year").value="";
+}
+$("yearok").onclick=()=>{
+ const y=Number($("year").value),now=new Date().getFullYear();
+ if(!(y>=1900&&y<=now)){$("gmsg").textContent="Type a 4-digit year.";return}
+ $("year").blur();
+ if(now-y<18){denied=true;gate();return}
+ try{localStorage.setItem("sq-ok","1")}catch(e){}
+ $("g1").hidden=true;$("g2").hidden=false;
+};
+$("safeok").onclick=()=>{safe=true;$("gate").classList.remove("on");const c=pending;pending="";if(c)joinRoom(c)};
+const solo=()=>{pending="";$("gate").classList.remove("on");document.querySelector('[data-m=solo]').click()};
+$("gcancel").onclick=solo;
+$("netoff").onclick=()=>{try{localStorage.removeItem("sq-ok")}catch(e){}safe=false;solo()};
+$("privbtn").onclick=()=>{let r=false;try{r=!!(window.AndroidTTS&&AndroidTTS.privacyRequired&&AndroidTTS.privacyRequired())}catch(e){}$("adprivacy").hidden=!r;$("priv").classList.add("on")};
+$("adprivacy").onclick=()=>{try{AndroidTTS.privacyOptions()}catch(e){}};
+$("privok").onclick=()=>$("priv").classList.remove("on");
+/* https davet sayfası (GitHub Pages) */
+const INVITE_PAGE="https://rteacher.github.io/squishy-davet/davet.html";
+$("invite").onclick=()=>{
+ const url=INVITE_PAGE?INVITE_PAGE+"?oda="+link.code:"squishyws://join/"+link.code;
+ const text="Play Squishy Word Search with me!\n"+url+"\nIf the link doesn't open: Online > Join, room code "+link.code;
+ if(window.AndroidTTS&&AndroidTTS.share){AndroidTTS.share(text);return}
+ try{navigator.clipboard.writeText(text).then(()=>$("invite").textContent="✅ Copied")}catch(e){}
+};
+function joinRoom(code){
+ if(!/^\d{6}$/.test(code)||(link.code===code&&link.peer))return;
+ if(mode!=="online")document.querySelector('[data-m=online]').click();
+ $("room").value=code;
+ if(!safe){pending=code;gate();return}
+ $("enter").click();
+}
+function startRound(){
+ rnd=Math.random;
+ let list,b;for(let k=0;k<60&&!b;k++){list=shuffle(Object.keys(THEMES[theme]).filter(w=>w.length<=(N>7?N:6))).slice(0,6);b=build(list)}
+ const m={t:"board",theme:Object.keys(THEMES).indexOf(theme),g:b.g,words:list.map(w=>({w,ids:b.places[w]}))};
+ send(m);load(m);
+}
+function load(m){
+ const name=Object.keys(THEMES)[m.theme];
+ if(!name||!Array.isArray(m.g)||m.g.length!==(LVN[name]||7)**2||!Array.isArray(m.words)||!m.words.every(o=>o&&Object.prototype.hasOwnProperty.call(THEMES[name],o.w)))return;
+ gen++;clearInterval(tick);over=false;pickTheme(name);score=[0,0];sel=[];start=null;
+ words=m.words.map(o=>({w:o.w,ids:o.ids,done:false,by:0}));
+ $("grid").hidden=false;$("clues").hidden=false;$("grid").innerHTML="";$("clues").classList.add("six");
+ cells=m.g.map((ch,i)=>{const d=document.createElement("div");d.className="cell";d.textContent=String(ch).slice(0,1);d.dataset.i=i;$("grid").appendChild(d);return d});
+ $("msg").textContent="Go! First to find a word gets the point.";$("win").classList.remove("on");
+ render();status();
+}
+function claim(w,by){
+ if(!words.some(o=>o.w===w&&!o.done))return;
+ send({t:"found",w,by});found(w,by);
+}
+function receive(m){
+ if(m.t==="name"){rival=clean(m.name);net("✅ Connected: "+myName()+" – "+rivalName());status();return}
+ if(m.t==="board"&&!link.host)load(m);
+ else if(m.t==="claim"&&link.host&&!over)claim(m.w,1);
+ else if(m.t==="found"&&!link.host)found(m.w,m.by===1?1:0);
+}
+function found(w,by){
+ const o=words.find(o=>o.w===w&&!o.done);if(!o)return;
+ const me=link.host?0:1,g=gen;
+ o.done=true;o.by=by;score[by]++;
+ o.ids.forEach((i,k)=>setTimeout(()=>{const c=cells[i];if(g!==gen||!c)return;c.classList.remove("p2");c.classList.add("found","melt");if(by===1)c.classList.add("p2");squish(500-k*40)},k*70));
+ $("msg").textContent=(by===me?myName():rivalName())+" found: "+clue(w).join(" ").trim()+" "+w.toUpperCase();
+ say(w);render();status();
+ if(words.every(o=>o.done)){over=true;setTimeout(()=>{if(g!==gen)return;
+  const diff=score[me]-score[1-me];
+  $("wt").textContent=diff>0?myName()+" wins! 🏆":diff<0?rivalName()+" wins! 🏆":"It's a draw! 🤝";
+  $("wp").textContent=myName()+" "+score[me]+" - "+score[1-me]+" "+rivalName()+(link.host?"":" · The room creator starts the next game.");
+  $("toy").textContent="🧈";$("code").textContent="";$("share").hidden=true;
+  $("next").textContent=link.host?"Rematch ▶":"OK";$("win").classList.add("on");
+ },1400)}
+}
+newLevel();
+</script>
+</body>
+</html>
