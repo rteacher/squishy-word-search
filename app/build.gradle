@@ -1,0 +1,42 @@
+plugins { id 'com.android.application' }
+
+android {
+    namespace 'com.classgames.squishywordsearch'
+    compileSdk 36
+    defaultConfig {
+        applicationId 'com.classgames.squishywordsearch'
+        minSdk 29
+        targetSdk 36
+        versionCode 11
+        versionName '2.0'
+    }
+    buildFeatures { buildConfig true }
+    buildTypes {
+        debug {
+            // Google TEST reklamları: test cihazında güvenle tıklanabilir
+            manifestPlaceholders = [admobAppId: 'ca-app-pub-3940256099942544~3347511713']
+            buildConfigField 'String', 'AD_INTERSTITIAL', '"ca-app-pub-3940256099942544/1033173712"'
+            buildConfigField 'String', 'AD_REWARDED', '"ca-app-pub-3940256099942544/5224354917"'
+            buildConfigField 'String', 'AD_BANNER', '"ca-app-pub-3940256099942544/9214589741"'
+            buildConfigField 'String', 'AD_APP_OPEN', '"ca-app-pub-3940256099942544/9257395921"'
+        }
+        release {
+            minifyEnabled false
+            // GERÇEK AdMob kimlikleri (class games). Kendi reklamlarınıza tıklamayın.
+            manifestPlaceholders = [admobAppId: 'ca-app-pub-9655618392702272~3088308009']
+            buildConfigField 'String', 'AD_INTERSTITIAL', '"ca-app-pub-9655618392702272/4002146458"'
+            buildConfigField 'String', 'AD_REWARDED', '"ca-app-pub-9655618392702272/1954567618"'
+            buildConfigField 'String', 'AD_BANNER', '"ca-app-pub-9655618392702272/5738522073"'
+            buildConfigField 'String', 'AD_APP_OPEN', '"ca-app-pub-9655618392702272/4209817986"'
+        }
+    }
+    compileOptions {
+        sourceCompatibility JavaVersion.VERSION_11
+        targetCompatibility JavaVersion.VERSION_11
+    }
+}
+
+dependencies {
+    implementation 'com.google.android.gms:play-services-ads:25.5.0'
+    implementation 'com.google.android.ump:user-messaging-platform:3.2.0'
+}
