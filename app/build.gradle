@@ -21,7 +21,9 @@ android {
             buildConfigField 'String', 'AD_APP_OPEN', '"ca-app-pub-3940256099942544/9257395921"'
         }
         release {
-            minifyEnabled false
+            minifyEnabled true
+            shrinkResources true
+            proguardFiles getDefaultProguardFile('proguard-android-optimize.txt'), 'proguard-rules.pro'
             // GERÇEK AdMob kimlikleri (class games). Kendi reklamlarınıza tıklamayın.
             manifestPlaceholders = [admobAppId: 'ca-app-pub-9655618392702272~3088308009']
             buildConfigField 'String', 'AD_INTERSTITIAL', '"ca-app-pub-9655618392702272/4002146458"'
