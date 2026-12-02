@@ -245,7 +245,7 @@ function pass(){turn=1-turn;left=20;last=Date.now();status()}
 function status(){
  if(mode==="online"){$("bar").textContent=words.length?(link.host?"🟢 ":"🔵 ")+myName()+" "+score[link.host?0:1]+" - "+score[link.host?1:0]+" "+rivalName()+(link.host?" 🔵":" 🟢"):"";return}
  $("bar").textContent=mode==="duel"?"Turn: "+names[turn]+" · ⏱ "+left+" · "+score[0]+" - "+score[1]
-  :mode==="chal"?"⏱ "+secs()+" sn"+(target?" · Hedef: "+target+" sn":""):"";
+  :mode==="chal"?"⏱ "+secs()+" s"+(target?" · Target: "+target+" s":""):"";
 }
 const COLORS=[["#fff3ae","#ffdc5e","#e5b93c","#f6dc8c"],["#ffd6e4","#ff9dbd","#e06a90","#f7b9cd"],["#ecdcff","#c7a4f5","#9a72d6","#d9c2f7"],["#ffe0c2","#ffae6b","#e0813a","#ffcb9c"],["#ffd1cc","#ff8f85","#d9605a","#f9b4ad"],["#fbd5fb","#eb94e8","#c263bf","#f2bcf0"],["#fff0d9","#e8c79a","#bd9660","#ecd9bb"]];
 function paint(){
